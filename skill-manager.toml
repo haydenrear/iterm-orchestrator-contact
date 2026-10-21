@@ -1,0 +1,14 @@
+skill_references = []
+
+[[cli_dependencies]]
+spec = "skill-script:orc-contact"
+on_path = "orc-contact"
+
+[cli_dependencies.install.any]
+script = "install.sh"
+binary = "orc-contact"
+
+[skill]
+name = "orc-contact"
+version = "0.1.0"
+description = "Reach the user off-terminal: iMessage, Telegram, Gmail SMTP, macOS notification. One CLI, channels in ~/.orc/contact.toml."
