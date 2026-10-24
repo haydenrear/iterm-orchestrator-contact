@@ -29,9 +29,9 @@ Store the app password in the macOS keychain, never in the TOML.
 ## Text: what works for one person
 
 1. **iMessage via Messages.app (default).** AppleScript `send ... to participant`. Free, no
-   registration, already signed in on the Mac that runs orc. With *Text Message Forwarding*
+   registration, already signed in on the Mac that runs iterm-orchestrator. With *Text Message Forwarding*
    enabled on the iPhone the same path reaches plain SMS numbers. Only limitation: the Mac
-   must be awake and signed in, which is true whenever orc is useful.
+   must be awake and signed in, which is true whenever iterm-orchestrator is useful.
 2. **Telegram bot (fallback, off-Mac).** Create a bot with @BotFather, message it once, read
    your `chat_id` from `getUpdates`, then `sendMessage` over HTTPS. Free, instant, works from
    any machine. Chosen over Pushover (one-time fee, push only) and Textbelt (pay per text,

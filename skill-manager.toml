@@ -1,14 +1,14 @@
 skill_references = []
 
 [[cli_dependencies]]
-spec = "skill-script:orc-contact"
-on_path = "orc-contact"
+spec = "skill-script:iterm-orchestrator-contact"
+on_path = "iterm-orchestrator-contact"
 
 [cli_dependencies.install.any]
 script = "install.sh"
-binary = "orc-contact"
+binary = "iterm-orchestrator-contact"
 
 [skill]
-name = "orc-contact"
+name = "iterm-orchestrator-contact"
 version = "0.1.0"
-description = "Reach the user off-terminal: iMessage, Telegram, Gmail SMTP, macOS notification. One CLI, channels in ~/.orc/contact.toml."
+description = "Reach the user off-terminal: iMessage, Telegram, Gmail SMTP, macOS notification. One CLI, channels in ~/.iterm-orchestrator/contact.toml."

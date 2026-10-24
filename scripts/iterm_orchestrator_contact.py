@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""orc-contact: deliver a short message to the user by iMessage, Telegram, Gmail SMTP or a
-macOS notification. Stdlib only. Config: ~/.orc/contact.toml. Secrets: keychain or env."""
+"""iterm-orchestrator-contact: deliver a short message to the user by iMessage, Telegram, Gmail SMTP or a
+macOS notification. Stdlib only. Config: ~/.iterm-orchestrator/contact.toml. Secrets: keychain or env."""
 from __future__ import annotations
 
 import argparse
@@ -15,10 +15,10 @@ import urllib.request
 from email.message import EmailMessage
 from pathlib import Path
 
-HOME = Path(os.environ.get("ORC_HOME", Path.home() / ".orc"))
+HOME = Path(os.environ.get("ITERM_ORCHESTRATOR_HOME", Path.home() / ".iterm-orchestrator"))
 CONFIG = HOME / "contact.toml"
 
-DEFAULT_CONFIG = """# ~/.orc/contact.toml — channels tried in order; first success wins.
+DEFAULT_CONFIG = """# ~/.iterm-orchestrator/contact.toml — channels tried in order; first success wins.
 channels = ["notification"]   # imessage | telegram | mail | notification
 
 [imessage]
@@ -26,14 +26,14 @@ to = ""            # phone (+15551234567) or Apple ID e-mail; Messages.app must 
 
 [telegram]
 chat_id = ""       # your chat id (message the bot, then GET https://api.telegram.org/bot<token>/getUpdates)
-# token: keychain `security add-generic-password -a telegram -s orc-contact -w <token> -U` or ORC_TELEGRAM_TOKEN
+# token: keychain `security add-generic-password -a telegram -s iterm-orchestrator-contact -w <token> -U` or ITERM_ORCHESTRATOR_TELEGRAM_TOKEN
 
 [mail]
 from = ""          # your Gmail address
 to = ""            # recipient (defaults to from)
 host = "smtp.gmail.com"
 port = 587
-# app password: keychain `security add-generic-password -a gmail -s orc-contact -w <app password> -U` or ORC_GMAIL_APP_PASSWORD
+# app password: keychain `security add-generic-password -a gmail -s iterm-orchestrator-contact -w <app password> -U` or ITERM_ORCHESTRATOR_GMAIL_APP_PASSWORD
 """
 
 
@@ -49,7 +49,7 @@ def secret(account: str, env: str) -> str | None:
         return os.environ[env]
     try:
         out = subprocess.run(
-            ["security", "find-generic-password", "-a", account, "-s", "orc-contact", "-w"],
+            ["security", "find-generic-password", "-a", account, "-s", "iterm-orchestrator-contact", "-w"],
             capture_output=True, text=True, timeout=10, check=False,
         )
         if out.returncode == 0 and out.stdout.strip():
@@ -70,7 +70,7 @@ def as_str(s: str) -> str:
 
 
 def send_notification(cfg: dict, subject: str, body: str) -> None:
-    osascript(f"display notification {as_str(body[:240])} with title {as_str(subject)} subtitle \"orc\"")
+    osascript(f"display notification {as_str(body[:240])} with title {as_str(subject)} subtitle \"iterm-orchestrator\"")
 
 
 def send_imessage(cfg: dict, subject: str, body: str) -> None:
@@ -89,7 +89,7 @@ def send_imessage(cfg: dict, subject: str, body: str) -> None:
 
 def send_telegram(cfg: dict, subject: str, body: str) -> None:
     chat_id = str((cfg.get("telegram") or {}).get("chat_id", ""))
-    token = secret("telegram", "ORC_TELEGRAM_TOKEN")
+    token = secret("telegram", "ITERM_ORCHESTRATOR_TELEGRAM_TOKEN")
     if not chat_id or not token:
         raise RuntimeError("telegram.chat_id or token missing")
     text = f"*{subject}*\n{body}" if body else subject
@@ -105,11 +105,11 @@ def send_mail(cfg: dict, subject: str, body: str) -> None:
     m = cfg.get("mail") or {}
     sender = m.get("from", "")
     to = m.get("to") or sender
-    password = secret("gmail", "ORC_GMAIL_APP_PASSWORD")
+    password = secret("gmail", "ITERM_ORCHESTRATOR_GMAIL_APP_PASSWORD")
     if not sender or not password:
         raise RuntimeError("mail.from or Gmail app password missing")
     msg = EmailMessage()
-    msg["From"], msg["To"], msg["Subject"] = sender, to, f"[orc] {subject}"
+    msg["From"], msg["To"], msg["Subject"] = sender, to, f"[iterm-orchestrator] {subject}"
     msg.set_content(body or subject)
     with smtplib.SMTP(m.get("host", "smtp.gmail.com"), int(m.get("port", 587)), timeout=20) as s:
         s.ehlo()
@@ -139,12 +139,12 @@ def deliver(cfg: dict, channels: list[str], subject: str, body: str, all_channel
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(prog="orc-contact", description=__doc__)
+    ap = argparse.ArgumentParser(prog="iterm-orchestrator-contact", description=__doc__)
     ap.add_argument("subject", nargs="?")
     ap.add_argument("body", nargs="?")
     ap.add_argument("--channel", action="append", help="force these channels (repeatable)")
     ap.add_argument("--test", action="store_true", help="send a test through every configured channel")
-    ap.add_argument("--setup", action="store_true", help="write a commented ~/.orc/contact.toml")
+    ap.add_argument("--setup", action="store_true", help="write a commented ~/.iterm-orchestrator/contact.toml")
     a = ap.parse_args(argv)
 
     if a.setup:
@@ -159,7 +159,7 @@ def main(argv: list[str]) -> int:
     cfg = load_config()
     channels = a.channel or list(cfg.get("channels") or ["notification"])
     if a.test:
-        results = deliver(cfg, channels, "orc-contact test", "If you can read this, the channel works.", all_channels=True)
+        results = deliver(cfg, channels, "iterm-orchestrator-contact test", "If you can read this, the channel works.", all_channels=True)
         for ch, err in results:
             print(f"{ch}: {'ok' if err is None else 'FAILED ' + err}")
         return 0 if any(err is None for _, err in results) else 1
@@ -167,7 +167,7 @@ def main(argv: list[str]) -> int:
     if not a.subject:
         ap.error("subject required")
     body = a.body if a.body is not None else (sys.stdin.read() if not sys.stdin.isatty() else "")
-    # orc's contact.command appends the subject LAST; accept "body subject" ordering when stdin had the body.
+    # iterm-orchestrator's contact.command appends the subject LAST; accept "body subject" ordering when stdin had the body.
     results = deliver(cfg, channels, a.subject, body.strip())
     ok = any(err is None for _, err in results)
     for ch, err in results:

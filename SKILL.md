@@ -1,22 +1,22 @@
 ---
-name: orc-contact
-description: Use when an agent or the orc orchestrator must reach the user off-terminal by text (iMessage or Telegram) or e-mail (Gmail SMTP), or when setting up those channels.
+name: iterm-orchestrator-contact
+description: Use when an agent or the iterm-orchestrator orchestrator must reach the user off-terminal by text (iMessage or Telegram) or e-mail (Gmail SMTP), or when setting up those channels.
 skill-imports: []
 ---
 
-# orc-contact
+# iterm-orchestrator-contact
 
-One command, `orc-contact`, that delivers a short message to the user through the channels
-configured in `~/.orc/contact.toml`: `imessage` (Messages.app, free, no account), `telegram`
+One command, `iterm-orchestrator-contact`, that delivers a short message to the user through the channels
+configured in `~/.iterm-orchestrator/contact.toml`: `imessage` (Messages.app, free, no account), `telegram`
 (a bot you own, free, works off-Mac), `mail` (Gmail SMTP with an app password), and
 `notification` (macOS banner). Channels are tried in order; the first success wins.
 
 ```sh
-orc-contact "subject" "body"                 # route through configured channels
-echo "long body" | orc-contact "subject"     # body on stdin (what orc's contact.command does)
-orc-contact --channel mail "subject" "body"  # force one channel
-orc-contact --test                           # send a test through every channel, report each
-orc-contact --setup                          # write ~/.orc/contact.toml with comments
+iterm-orchestrator-contact "subject" "body"                 # route through configured channels
+echo "long body" | iterm-orchestrator-contact "subject"     # body on stdin (what iterm-orchestrator's contact.command does)
+iterm-orchestrator-contact --channel mail "subject" "body"  # force one channel
+iterm-orchestrator-contact --test                           # send a test through every channel, report each
+iterm-orchestrator-contact --setup                          # write ~/.iterm-orchestrator/contact.toml with comments
 ```
 
 Exit 0 when at least one channel delivered; the failures are printed to stderr.
@@ -38,23 +38,23 @@ that work today without registration:
 
 ## Secrets
 
-Never put the Gmail app password or Telegram token in the TOML. `orc-contact` reads them from
-the macOS keychain (`orc-contact/gmail`, `orc-contact/telegram`) or the environment
-(`ORC_GMAIL_APP_PASSWORD`, `ORC_TELEGRAM_TOKEN`). Store them with:
+Never put the Gmail app password or Telegram token in the TOML. `iterm-orchestrator-contact` reads them from
+the macOS keychain (`iterm-orchestrator-contact/gmail`, `iterm-orchestrator-contact/telegram`) or the environment
+(`ITERM_ORCHESTRATOR_GMAIL_APP_PASSWORD`, `ITERM_ORCHESTRATOR_TELEGRAM_TOKEN`). Store them with:
 
 ```sh
-security add-generic-password -a gmail -s orc-contact -w '<app password>' -U
-security add-generic-password -a telegram -s orc-contact -w '<bot token>' -U
+security add-generic-password -a gmail -s iterm-orchestrator-contact -w '<app password>' -U
+security add-generic-password -a telegram -s iterm-orchestrator-contact -w '<bot token>' -U
 ```
 
-## Wiring into orc
+## Wiring into iterm-orchestrator
 
-In `~/.orc/config.toml`:
+In `~/.iterm-orchestrator/config.toml`:
 
 ```toml
 [contact]
 channels = ["command"]
-command = ["orc-contact"]
+command = ["iterm-orchestrator-contact"]
 ```
 
-orc appends the subject as the last argument and writes the body on stdin.
+iterm-orchestrator appends the subject as the last argument and writes the body on stdin.
