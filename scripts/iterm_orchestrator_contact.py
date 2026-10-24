@@ -9,11 +9,15 @@ import os
 import smtplib
 import subprocess
 import sys
-import tomllib
 import urllib.parse
 import urllib.request
 from email.message import EmailMessage
 from pathlib import Path
+
+try:  # Python 3.11+
+    import tomllib
+except ModuleNotFoundError:  # macOS /usr/bin/python3 is 3.9: read the flat subset contact.toml uses
+    tomllib = None
 
 HOME = Path(os.environ.get("ITERM_ORCHESTRATOR_HOME", Path.home() / ".iterm-orchestrator"))
 CONFIG = HOME / "contact.toml"
@@ -37,11 +41,36 @@ port = 587
 """
 
 
+def parse_toml_subset(text: str) -> dict:
+    """[section] headers and `key = value` lines with string, integer, boolean or string-array
+    values: everything contact.toml needs, for Pythons without tomllib."""
+    import ast
+    root: dict = {}
+    cur = root
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            cur = root.setdefault(line[1:-1].strip(), {})
+            continue
+        key, _, val = line.partition("=")
+        val = val.strip()
+        if val[:1] in "\"[":  # drop a trailing comment outside the literal
+            close = val.rfind(val[0] if val[0] == '"' else "]")
+            val = val[: close + 1]
+        else:
+            val = val.split("#", 1)[0].strip()
+        if val in ("true", "false"):
+            cur[key.strip()] = val == "true"
+        else:
+            cur[key.strip()] = ast.literal_eval(val)
+    return root
+
+
 def load_config() -> dict:
-    if not CONFIG.exists():
-        return tomllib.loads(DEFAULT_CONFIG)
-    with CONFIG.open("rb") as f:
-        return tomllib.load(f)
+    text = CONFIG.read_text() if CONFIG.exists() else DEFAULT_CONFIG
+    return tomllib.loads(text) if tomllib else parse_toml_subset(text)
 
 
 def secret(account: str, env: str) -> str | None:
